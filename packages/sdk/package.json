@@ -1,0 +1,19 @@
+{
+  "name": "@balancer/sdk",
+  "version": "0.1.0",
+  "description": "Embed load balancing directly in your app: pick a backend, or let fetch()/run() retry across the pool for you. No listeners, no process to deploy.",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": "./dist/index.js"
+  },
+  "files": ["dist"],
+  "scripts": {
+    "build": "tsc --build"
+  },
+  "dependencies": {
+    "@balancer/core": "0.1.0",
+    "@balancer/runtime": "0.1.0"
+  }
+}
