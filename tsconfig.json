@@ -5,6 +5,8 @@
     { "path": "./packages/core" },
     { "path": "./packages/core/tsconfig.test.json" },
     { "path": "./packages/config" },
-    { "path": "./packages/config/tsconfig.test.json" }
+    { "path": "./packages/config/tsconfig.test.json" },
+    { "path": "./packages/runtime" },
+    { "path": "./packages/runtime/tsconfig.test.json" }
   ]
 }
