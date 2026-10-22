@@ -15,6 +15,8 @@
     { "path": "./packages/control-api" },
     { "path": "./packages/control-api/tsconfig.test.json" },
     { "path": "./packages/sdk" },
-    { "path": "./packages/sdk/tsconfig.test.json" }
+    { "path": "./packages/sdk/tsconfig.test.json" },
+    { "path": "./packages/server" },
+    { "path": "./packages/server/tsconfig.test.json" }
   ]
 }
