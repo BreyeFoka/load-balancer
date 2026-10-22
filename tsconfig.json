@@ -7,6 +7,8 @@
     { "path": "./packages/config" },
     { "path": "./packages/config/tsconfig.test.json" },
     { "path": "./packages/runtime" },
-    { "path": "./packages/runtime/tsconfig.test.json" }
+    { "path": "./packages/runtime/tsconfig.test.json" },
+    { "path": "./packages/proxy-http" },
+    { "path": "./packages/proxy-http/tsconfig.test.json" }
   ]
 }
