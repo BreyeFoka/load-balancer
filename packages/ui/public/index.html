@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Load Balancer</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-dot" aria-hidden="true"></span>
+        <span class="brand-name">Load Balancer</span>
+      </div>
+      <nav class="tabs" role="tablist">
+        <button class="tab is-active" data-tab="dashboard" role="tab" aria-selected="true">Dashboard</button>
+        <button class="tab" data-tab="config" role="tab" aria-selected="false">Config</button>
+        <button class="tab" data-tab="events" role="tab" aria-selected="false">Events</button>
+      </nav>
+      <div class="topbar-right">
+        <span class="conn-status" id="conn-status" title="Connection to control API">
+          <span class="dot" id="conn-dot"></span>
+          <span id="conn-label">connecting…</span>
+        </span>
+      </div>
+    </header>
+
+    <main>
+      <section id="view-dashboard" class="view is-active">
+        <div class="view-header">
+          <h1>Pools</h1>
+          <label class="auto-refresh">
+            <input type="checkbox" id="auto-refresh" checked />
+            auto-refresh
+          </label>
+        </div>
+        <div id="pools" class="pools"></div>
+      </section>
+
+      <section id="view-config" class="view">
+        <div class="view-header">
+          <h1>Config</h1>
+          <div class="actions">
+            <span id="config-format" class="muted"></span>
+            <button id="config-validate" class="btn">Validate</button>
+            <button id="config-save" class="btn btn-primary">Save</button>
+          </div>
+        </div>
+        <div id="config-banner" class="banner" hidden></div>
+        <ul id="config-issues" class="issues" hidden></ul>
+        <textarea id="config-editor" class="editor" spellcheck="false" placeholder="Loading config…"></textarea>
+      </section>
+
+      <section id="view-events" class="view">
+        <div class="view-header">
+          <h1>Events</h1>
+        </div>
+        <ul id="events" class="events"></ul>
+      </section>
+    </main>
+  </div>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
