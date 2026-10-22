@@ -3,6 +3,8 @@
   "files": [],
   "references": [
     { "path": "./packages/core" },
-    { "path": "./packages/core/tsconfig.test.json" }
+    { "path": "./packages/core/tsconfig.test.json" },
+    { "path": "./packages/config" },
+    { "path": "./packages/config/tsconfig.test.json" }
   ]
 }

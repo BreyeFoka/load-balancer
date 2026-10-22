@@ -1,0 +1,91 @@
+# Example configuration covering both data planes.
+# Validated in CI by examples.test.ts — if this file drifts from the schema,
+# the test suite fails.
+
+version: 1
+
+pools:
+  # L7 pool: latency-aware, with an application-level health check.
+  api:
+    algorithm: peak-ewma
+    backends:
+      - https://api-1.internal:8443
+      - https://api-2.internal:8443
+      - host: api-3.internal
+        port: 8443
+        tls: true
+        weight: 2 # bigger box, gets twice the share
+    healthCheck:
+      type: http
+      path: /healthz
+      expectStatus: [200]
+      intervalMs: 5000
+      unhealthyThreshold: 3
+    outlierDetection:
+      consecutiveFailures: 5
+      baseEjectionMs: 30000
+      maxEjectionPercent: 50
+    retry:
+      maxAttempts: 2
+      on: [connect-failure, reset]
+
+  # Cache tier: affinity by tenant, with bounded load so one hot tenant
+  # cannot pin a single node.
+  cache:
+    algorithm:
+      type: consistent-hash
+      key:
+        source: header
+        name: x-tenant-id
+      boundedLoadFactor: 1.25
+    backends:
+      - cache-1.internal:6379
+      - cache-2.internal:6379
+      - cache-3.internal:6379
+
+  # L4 pool: raw TCP, so only a TCP probe is possible.
+  postgres:
+    algorithm: least-connections
+    backends:
+      - pg-primary.internal:5432
+      - pg-replica.internal:5432
+    healthCheck:
+      type: tcp
+      intervalMs: 3000
+
+listeners:
+  - name: public-http
+    protocol: http
+    bind:
+      address: 0.0.0.0
+      port: 8080
+    routes:
+      - name: cache-reads
+        match:
+          pathPrefix: /cache
+        pool: cache
+        priority: 10
+      - name: api-v1
+        match:
+          pathPrefix: /v1
+        pool: api
+    defaultPool: api
+
+  - name: postgres
+    protocol: tcp
+    bind:
+      address: 0.0.0.0
+      port: 5432
+    pool: postgres
+    idleTimeoutMs: 600000
+
+admin:
+  enabled: true
+  bind:
+    address: 127.0.0.1
+    port: 8081
+
+observability:
+  metrics: true
+  accessLog: json
+  logLevel: info
