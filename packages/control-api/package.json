@@ -1,0 +1,20 @@
+{
+  "name": "@balancer/control-api",
+  "version": "0.1.0",
+  "description": "HTTP control plane: config CRUD, live snapshot, and static UI hosting for the admin listener.",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": "./dist/index.js"
+  },
+  "files": ["dist"],
+  "scripts": {
+    "build": "tsc --build"
+  },
+  "dependencies": {
+    "@balancer/core": "0.1.0",
+    "@balancer/config": "0.1.0",
+    "@balancer/runtime": "0.1.0"
+  }
+}

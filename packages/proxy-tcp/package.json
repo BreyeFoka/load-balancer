@@ -1,0 +1,19 @@
+{
+  "name": "@balancer/proxy-tcp",
+  "version": "0.1.0",
+  "description": "L4 TCP passthrough proxy: connection routing, retry-before-data, PROXY protocol.",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": "./dist/index.js"
+  },
+  "files": ["dist"],
+  "scripts": {
+    "build": "tsc --build"
+  },
+  "dependencies": {
+    "@balancer/core": "0.1.0",
+    "@balancer/runtime": "0.1.0"
+  }
+}

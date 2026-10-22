@@ -1,0 +1,19 @@
+{
+  "name": "@balancer/proxy-http",
+  "version": "0.1.0",
+  "description": "L7 HTTP reverse proxy: routing, forwarding, retries, and session affinity.",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": "./dist/index.js"
+  },
+  "files": ["dist"],
+  "scripts": {
+    "build": "tsc --build"
+  },
+  "dependencies": {
+    "@balancer/core": "0.1.0",
+    "@balancer/runtime": "0.1.0"
+  }
+}

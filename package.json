@@ -1,0 +1,23 @@
+{
+  "name": "@balancer/monorepo",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "packages/*"
+  ],
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "build": "tsc --build --pretty",
+    "clean": "tsc --build --clean && rm -rf packages/*/dist",
+    "test": "npm run build && node --test \"packages/*/test/**/*.test.ts\"",
+    "test:only": "node --test",
+    "typecheck": "tsc --build --pretty"
+  },
+  "devDependencies": {
+    "@types/node": "^24.3.0",
+    "typescript": "^5.9.2"
+  }
+}

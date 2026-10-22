@@ -1,0 +1,18 @@
+{
+  "name": "@balancer/core",
+  "version": "0.1.0",
+  "description": "Protocol-agnostic load balancing algorithms, health model, and config schema.",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": "./dist/index.js"
+  },
+  "files": ["dist"],
+  "scripts": {
+    "build": "tsc --build"
+  },
+  "dependencies": {
+    "zod": "^4.1.5"
+  }
+}

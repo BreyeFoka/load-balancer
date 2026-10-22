@@ -1,0 +1,22 @@
+{
+  "extends": "./tsconfig.base.json",
+  "files": [],
+  "references": [
+    { "path": "./packages/core" },
+    { "path": "./packages/core/tsconfig.test.json" },
+    { "path": "./packages/config" },
+    { "path": "./packages/config/tsconfig.test.json" },
+    { "path": "./packages/runtime" },
+    { "path": "./packages/runtime/tsconfig.test.json" },
+    { "path": "./packages/proxy-http" },
+    { "path": "./packages/proxy-http/tsconfig.test.json" },
+    { "path": "./packages/proxy-tcp" },
+    { "path": "./packages/proxy-tcp/tsconfig.test.json" },
+    { "path": "./packages/control-api" },
+    { "path": "./packages/control-api/tsconfig.test.json" },
+    { "path": "./packages/sdk" },
+    { "path": "./packages/sdk/tsconfig.test.json" },
+    { "path": "./packages/server" },
+    { "path": "./packages/server/tsconfig.test.json" }
+  ]
+}

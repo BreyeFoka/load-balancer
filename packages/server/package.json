@@ -1,0 +1,24 @@
+{
+  "name": "@balancer/server",
+  "version": "0.1.0",
+  "private": true,
+  "description": "The standalone container entrypoint: wires config file, hot reload, both data planes, and the control API/UI into one process.",
+  "type": "module",
+  "main": "./dist/index.js",
+  "bin": {
+    "balancer": "./dist/main.js"
+  },
+  "files": ["dist"],
+  "scripts": {
+    "build": "tsc --build",
+    "start": "node dist/main.js"
+  },
+  "dependencies": {
+    "@balancer/core": "0.1.0",
+    "@balancer/config": "0.1.0",
+    "@balancer/runtime": "0.1.0",
+    "@balancer/proxy-http": "0.1.0",
+    "@balancer/proxy-tcp": "0.1.0",
+    "@balancer/control-api": "0.1.0"
+  }
+}
