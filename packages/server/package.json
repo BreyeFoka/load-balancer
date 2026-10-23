@@ -8,17 +8,19 @@
   "bin": {
     "balancer": "./dist/main.js"
   },
-  "files": ["dist"],
+  "files": [
+    "dist"
+  ],
   "scripts": {
     "build": "tsc --build",
     "start": "node dist/main.js"
   },
   "dependencies": {
-    "@balancer/core": "0.1.0",
-    "@balancer/config": "0.1.0",
-    "@balancer/runtime": "0.1.0",
-    "@balancer/proxy-http": "0.1.0",
-    "@balancer/proxy-tcp": "0.1.0",
-    "@balancer/control-api": "0.1.0"
+    "@balancer/core": "workspace:*",
+    "@balancer/config": "workspace:*",
+    "@balancer/runtime": "workspace:*",
+    "@balancer/proxy-http": "workspace:*",
+    "@balancer/proxy-tcp": "workspace:*",
+    "@balancer/control-api": "workspace:*"
   }
 }

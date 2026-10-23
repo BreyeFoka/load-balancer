@@ -2,5 +2,5 @@
   "name": "@balancer/ui",
   "version": "0.1.0",
   "private": true,
-  "description": "Static admin UI: config editor and live pool/backend dashboard. No build step — plain HTML/CSS/JS served by @balancer/control-api."
+  "description": "Static admin UI: config editor and live pool/backend dashboard. No build step \u2014 plain HTML/CSS/JS served by @balancer/control-api."
 }

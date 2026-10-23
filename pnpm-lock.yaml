@@ -1,0 +1,137 @@
+lockfileVersion: '9.0'
+
+settings:
+  autoInstallPeers: true
+  excludeLinksFromLockfile: false
+
+importers:
+
+  .:
+    devDependencies:
+      '@types/node':
+        specifier: ^24.3.0
+        version: 24.13.3
+      typescript:
+        specifier: ^5.9.2
+        version: 5.9.3
+
+  packages/config:
+    dependencies:
+      '@balancer/core':
+        specifier: workspace:*
+        version: link:../core
+      yaml:
+        specifier: ^2.8.1
+        version: 2.9.0
+      zod:
+        specifier: ^4.1.5
+        version: 4.4.3
+
+  packages/control-api:
+    dependencies:
+      '@balancer/config':
+        specifier: workspace:*
+        version: link:../config
+      '@balancer/core':
+        specifier: workspace:*
+        version: link:../core
+      '@balancer/runtime':
+        specifier: workspace:*
+        version: link:../runtime
+
+  packages/core:
+    dependencies:
+      zod:
+        specifier: ^4.1.5
+        version: 4.4.3
+
+  packages/proxy-http:
+    dependencies:
+      '@balancer/core':
+        specifier: workspace:*
+        version: link:../core
+      '@balancer/runtime':
+        specifier: workspace:*
+        version: link:../runtime
+
+  packages/proxy-tcp:
+    dependencies:
+      '@balancer/core':
+        specifier: workspace:*
+        version: link:../core
+      '@balancer/runtime':
+        specifier: workspace:*
+        version: link:../runtime
+
+  packages/runtime:
+    dependencies:
+      '@balancer/core':
+        specifier: workspace:*
+        version: link:../core
+
+  packages/sdk:
+    dependencies:
+      '@balancer/core':
+        specifier: workspace:*
+        version: link:../core
+      '@balancer/runtime':
+        specifier: workspace:*
+        version: link:../runtime
+
+  packages/server:
+    dependencies:
+      '@balancer/config':
+        specifier: workspace:*
+        version: link:../config
+      '@balancer/control-api':
+        specifier: workspace:*
+        version: link:../control-api
+      '@balancer/core':
+        specifier: workspace:*
+        version: link:../core
+      '@balancer/proxy-http':
+        specifier: workspace:*
+        version: link:../proxy-http
+      '@balancer/proxy-tcp':
+        specifier: workspace:*
+        version: link:../proxy-tcp
+      '@balancer/runtime':
+        specifier: workspace:*
+        version: link:../runtime
+
+  packages/ui: {}
+
+packages:
+
+  '@types/node@24.13.3':
+    resolution: {integrity: sha512-Dh8vAsV36ig5wa9OX4pXvMc9D3Veibfw2wix0CUwYODLD8nkj9UsLjASr49nPg+2eKzxhBV+v7L8pXvT4e639Q==}
+
+  typescript@5.9.3:
+    resolution: {integrity: sha512-jl1vZzPDinLr9eUt3J/t7V6FgNEw9QjvBPdysz9KfQDD41fQrC2Y4vKQdiaUpFT4bXlb1RHhLpp8wtm6M5TgSw==}
+    engines: {node: '>=14.17'}
+    hasBin: true
+
+  undici-types@7.18.2:
+    resolution: {integrity: sha512-AsuCzffGHJybSaRrmr5eHr81mwJU3kjw6M+uprWvCXiNeN9SOGwQ3Jn8jb8m3Z6izVgknn1R0FTCEAP2QrLY/w==}
+
+  yaml@2.9.0:
+    resolution: {integrity: sha512-2AvhNX3mb8zd6Zy7INTtSpl1F15HW6Wnqj0srWlkKLcpYl/gMIMJiyuGq2KeI2YFxUPjdlB+3Lc10seMLtL4cA==}
+    engines: {node: '>= 14.6'}
+    hasBin: true
+
+  zod@4.4.3:
+    resolution: {integrity: sha512-ytENFjIJFl2UwYglde2jchW2Hwm4GJFLDiSXWdTrJQBIN9Fcyp7n4DhxJEiWNAJMV1/BqWfW/kkg71UDcHJyTQ==}
+
+snapshots:
+
+  '@types/node@24.13.3':
+    dependencies:
+      undici-types: 7.18.2
+
+  typescript@5.9.3: {}
+
+  undici-types@7.18.2: {}
+
+  yaml@2.9.0: {}
+
+  zod@4.4.3: {}

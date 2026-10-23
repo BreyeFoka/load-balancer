@@ -8,11 +8,13 @@
   "exports": {
     ".": "./dist/index.js"
   },
-  "files": ["dist"],
+  "files": [
+    "dist"
+  ],
   "scripts": {
     "build": "tsc --build"
   },
   "dependencies": {
-    "@balancer/core": "0.1.0"
+    "@balancer/core": "workspace:*"
   }
 }
