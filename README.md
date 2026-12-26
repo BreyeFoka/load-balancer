@@ -13,7 +13,7 @@ A load balancer written in TypeScript on Node.js. It proxies HTTP (layer 7) and 
 
 ## Quick start
 
-Needs Node.js 22.18 or newer and pnpm.
+Needs Node.js 22.18 or newer and pnpm. Running the tests needs Node.js 24, because they use `await using`.
 
 ```bash
 pnpm install
