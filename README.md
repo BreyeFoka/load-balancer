@@ -108,6 +108,52 @@ const res = await lb.pool('api').fetch('/v1/widgets');
 | `sdk` | The library API |
 | `server` | The runnable server that ties it together |
 
+Dependencies only point one way. `core` knows nothing about sockets, `runtime` adds time and I/O, and the proxies, the admin API and the SDK sit on top. Because `core` does no I/O, both proxies and the SDK make the same decisions, and the algorithms are tested without opening a socket.
+
+## How the algorithms choose
+
+| Algorithm | Picks | Good for |
+| --- | --- | --- |
+| `round-robin` | the next backend in turn | identical backends, even requests |
+| `weighted-round-robin` | in turn, in proportion to weight | mixed hardware |
+| `least-connections` | fewest requests in flight | requests of very different lengths |
+| `random` | at random, weighted | many balancer replicas with no shared state |
+| `p2c` | the cheaper of two random backends | several balancer processes, each with only a local view |
+| `peak-ewma` | lowest `latency × (inFlight + 1) / weight` | backends that differ in speed |
+| `consistent-hash` | a backend by key on a hash ring | cache affinity per user or tenant |
+
+## Design decisions
+
+### Peak EWMA for latency-aware balancing
+
+Least connections can't tell a slow backend from a busy one. Peak EWMA multiplies a decaying latency estimate by projected concurrency, so it sees both. The `+1` counts the request being placed. A backend with no samples yet is treated as fast, so a new backend gets enough traffic to be measured.
+
+### Power of two choices for several processes
+
+When several balancer processes each track only their own in-flight counts, global least connections sends all of them to the same "idle" backend at once. Sampling two backends and taking the better one gets close to least-loaded without that herding.
+
+### Consistent hashing with bounded load
+
+Plain consistent hashing lets one hot key overload one node. Each backend gets 160 virtual nodes on the ring, and once a backend is above `boundedLoadFactor` times the average load (1.25 by default), requests move on to the next node. Most keys still land on the same backend.
+
+### A retry budget, not just a retry count
+
+A per-request `maxAttempts` still multiplies load during an outage. The pool-wide budget caps concurrent retries at a share of concurrent requests (0.2 means at most 20% extra load). Both proxies share it, because an HTTP retry and a TCP reconnect cost the same capacity.
+
+### Active checks and outlier detection are separate
+
+Active probes ask "is it reachable?" on a schedule. Outlier detection reacts to real traffic failing between probes. A backend that passes active checks again is let back in early.
+
+### Reload by diff
+
+A new config becomes a list of add, remove and update operations instead of a rebuild of every pool, so a reload doesn't reset health state or latency history.
+
+## Known limitations
+
+- TLS certificates aren't verified (`rejectUnauthorized: false`), both for HTTP health probes and for TLS connections from the proxies to backends. A probe proves a backend is reachable, not who it is.
+- In-flight counts and sessions live in one process. Running several replicas needs `p2c` or `random`, or sticky routing in front.
+- Node.js only. `core` does no I/O so that it could be ported to a native engine, but no such port exists.
+
 ## Tests
 
 ```bash
