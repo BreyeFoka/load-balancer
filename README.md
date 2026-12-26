@@ -1,56 +1,56 @@
-# balancer
+# Load balancer
 
-A load balancer written in TypeScript on Node.js. It proxies HTTP (L7) and raw TCP (L4), checks backend health, reloads its config without dropping traffic, and ships the same balancing logic as a library you can use inside your own app.
-
-No runtime dependencies beyond `yaml` and `zod`. 204 tests run with `node --test`. Uses pnpm workspaces.
+A load balancer written in TypeScript on Node.js. It proxies HTTP (layer 7) and raw TCP (layer 4), checks the health of its backends, and changes its configuration while it runs without dropping traffic. You can run it as a server or use it as a library inside your own app.
 
 ## What it does
 
-- **Seven balancing algorithms:** round robin, weighted round robin, least connections, weighted random, power of two choices, peak EWMA, and consistent hashing with bounded load.
-- **Two data planes:** an HTTP proxy with path routing, retries and session affinity, and a TCP proxy with PROXY protocol support.
-- **Health:** active HTTP or TCP probes on a fixed interval, plus passive outlier detection that ejects a backend after repeated failures.
-- **Retry budget:** retries can only add a set fraction of extra load, so a struggling backend is not buried by its own retries.
-- **Hot reload:** edit the config file or `PUT /api/config`, and the running balancer applies only the difference. Backends that stay keep their connection counts and latency history.
-- **Admin API and dashboard:** live snapshot of pools and backends, an event stream, and draining a backend by hand.
-- **SDK:** `createBalancer()` gives an app the same pools in-process, with no proxy hop.
+- Two proxies. The HTTP proxy routes by path and header, retries failed requests and can keep a client on the same backend. The TCP proxy forwards raw connections and can send the PROXY protocol header, so the backend still sees the client's address.
+- Seven ways to pick a backend: round robin, weighted round robin, random, least connections, power of two choices (`p2c`), peak EWMA (which prefers the fastest backend) and consistent hashing with bounded load (so one busy key can't overload a single node).
+- Active health checks over HTTP or TCP, plus outlier detection that takes a backend out of rotation after repeated failures and brings it back later.
+- A retry budget, so retries can't pile up and make an outage worse.
+- Hot reload. Edit the config file, or send a new one to the control API, and the balancer works out what changed and applies only that. New listeners bind and new backends start taking traffic without a restart.
+- A control API and a small web UI to see the pools, drain a backend before maintenance, validate a config and follow events.
 
 ## Quick start
 
-Requires Node.js 22.18 or later and pnpm.
+Needs Node.js 22.18 or newer and pnpm. Running the tests needs Node.js 24, because they use `await using`.
 
 ```bash
 pnpm install
-pnpm test                     # type-check and run all 204 tests
 pnpm build
 node packages/server/dist/main.js examples/lb.config.yaml
 ```
 
-The config path can also come from `BALANCER_CONFIG`. With the example config, the HTTP listener is on `:8080`, the TCP listener on `:5432`, and the admin dashboard on `http://127.0.0.1:8081`.
+The admin API and UI run on `http://127.0.0.1:8081`.
 
-With Docker:
+Or with Docker:
 
 ```bash
 docker build -t balancer .
-docker run -p 8080:8080 -p 8081:8081 balancer
+docker run -p 8080:8080 -v $PWD/examples/lb.config.yaml:/app/lb.config.yaml balancer
 ```
 
 ## Configuration
 
-One YAML or JSON file describes pools, listeners and the admin API. [`examples/lb.config.yaml`](examples/lb.config.yaml) covers every feature, and a test fails if it stops matching the schema.
+A short example. [`examples/lb.config.yaml`](examples/lb.config.yaml) has a full one with an HTTP API pool, a cache pool and a Postgres pool, and the test suite checks it against the schema.
 
 ```yaml
 version: 1
+
 pools:
   api:
     algorithm: peak-ewma
     backends:
       - https://api-1.internal:8443
-      - host: api-3.internal
-        port: 8443
-        tls: true
-        weight: 2
-    healthCheck: { type: http, path: /healthz, intervalMs: 5000 }
-    retry: { maxAttempts: 2, on: [connect-failure, reset] }
+      - https://api-2.internal:8443
+    healthCheck:
+      type: http
+      path: /healthz
+      intervalMs: 5000
+    retry:
+      maxAttempts: 2
+      on: [connect-failure, reset]
+
 listeners:
   - name: public-http
     protocol: http
@@ -58,24 +58,57 @@ listeners:
     defaultPool: api
 ```
 
-Invalid config is rejected with the path of the bad field, and the balancer keeps running on the previous one.
+The config path comes from `BALANCER_CONFIG`, the first argument, or `lb.config.yaml` in the current folder.
 
-## Architecture
+The admin API binds to `127.0.0.1` by default. If you expose it, set `admin.token` (16 characters or more) and send it as a bearer token, because anyone who can reach it can redirect traffic.
 
+## Control API
+
+| Method and path | What it does |
+| --- | --- |
+| `GET /api/health` | Liveness check |
+| `GET /api/config` | The running config |
+| `PUT /api/config` | Replace the config and apply the difference |
+| `POST /api/config/validate` | Check a config without applying it |
+| `GET /api/snapshot` | Pools, backends, health and load right now |
+| `GET /api/events` | Recent events: health changes, ejections, reloads |
+| `POST` or `DELETE /api/pools/:pool/backends/:id/drain` | Drain a backend, or put it back |
+
+## As a library
+
+```ts
+import { createBalancer } from '@balancer/sdk';
+
+const lb = createBalancer({
+  pools: {
+    api: {
+      algorithm: 'peak-ewma',
+      backends: ['https://api-1.internal', 'https://api-2.internal'],
+      healthCheck: { type: 'http', path: '/healthz' },
+    },
+  },
+});
+
+const res = await lb.pool('api').fetch('/v1/widgets');
 ```
-packages/
-  core/         Pools, backend state, config schema and the algorithms. No I/O.
-  config/       Load YAML or JSON, validate it, watch the file for changes.
-  runtime/      Health checks, retry budget, session store, config diffing.
-  proxy-http/   L7 data plane: routing, forwarding, retries, affinity.
-  proxy-tcp/    L4 data plane: TCP forwarding, PROXY protocol.
-  control-api/  Admin HTTP API and static dashboard hosting.
-  ui/           The dashboard (plain HTML, CSS and JS).
-  sdk/          In-process balancing for applications.
-  server/       Wires it all into one process with graceful shutdown.
-```
 
-The dependency direction is one way: `core` knows nothing about sockets, `runtime` adds time and I/O, and the proxies, admin API and SDK sit on top. Because `core` has no I/O, both proxies and the SDK make exactly the same decisions, and the algorithms are tested without opening a socket.
+`pick()` returns a backend without sending anything, and `run()` calls your own function with a backend, records how long it took and retries on failure.
+
+## Layout
+
+| Package | What it holds |
+| --- | --- |
+| `core` | Config schema, backend pools and the balancing algorithms |
+| `config` | Loading, validating and watching the YAML file |
+| `runtime` | Health checks, outlier detection, retry budget, config diffing |
+| `proxy-http` | The layer 7 proxy |
+| `proxy-tcp` | The layer 4 proxy and PROXY protocol |
+| `control-api` | Admin API and event log |
+| `ui` | The web UI |
+| `sdk` | The library API |
+| `server` | The runnable server that ties it together |
+
+Dependencies only point one way. `core` knows nothing about sockets, `runtime` adds time and I/O, and the proxies, the admin API and the SDK sit on top. Because `core` does no I/O, both proxies and the SDK make the same decisions, and the algorithms are tested without opening a socket.
 
 ## How the algorithms choose
 
@@ -91,28 +124,40 @@ The dependency direction is one way: `core` knows nothing about sockets, `runtim
 
 ## Design decisions
 
-**Peak EWMA as the latency-aware default.** Least connections cannot tell a slow backend from a busy one. Peak EWMA multiplies a decaying latency estimate by projected concurrency, so it captures both. The `+1` counts the request being placed. A backend with no samples is treated as fast, so new backends receive the traffic needed to measure them.
+### Peak EWMA for latency-aware balancing
 
-**Power of two choices for multiple processes.** When several balancer processes each track only their own in-flight counts, global least connections makes them all rush the same "idle" backend. Sampling two backends and taking the better one comes close to least-loaded without that herding.
+Least connections can't tell a slow backend from a busy one. Peak EWMA multiplies a decaying latency estimate by projected concurrency, so it sees both. The `+1` counts the request being placed. A backend with no samples yet is treated as fast, so a new backend gets enough traffic to be measured.
 
-**Bounded-load consistent hashing.** Plain consistent hashing lets one hot key overload one node. Each backend gets 160 virtual nodes on the ring, and once a backend is above `boundedLoadFactor × average load` (1.25 by default), requests move to the next node on the ring. Most keys still land on the same backend.
+### Power of two choices for several processes
 
-**Retry budget, not just a retry count.** A per-request `maxAttempts` still multiplies load during an outage. The pool-wide budget caps concurrent retries at a ratio of concurrent requests (for example 0.2 = at most 20% extra load). Both proxies share it, because an L7 retry and an L4 connect retry cost the same capacity.
+When several balancer processes each track only their own in-flight counts, global least connections sends all of them to the same "idle" backend at once. Sampling two backends and taking the better one gets close to least-loaded without that herding.
 
-**Active checks and outlier detection are separate.** Active probes ask "is it reachable?" on a schedule. Outlier detection reacts to real traffic failing between probes. A backend that passes active checks again is let back in early.
+### Consistent hashing with bounded load
 
-**Reload by diff.** A new config is turned into add, remove and update operations instead of rebuilding every pool, so a reload does not reset health state or latency history.
+Plain consistent hashing lets one hot key overload one node. Each backend gets 160 virtual nodes on the ring, and once a backend is above `boundedLoadFactor` times the average load (1.25 by default), requests move on to the next node. Most keys still land on the same backend.
+
+### A retry budget, not just a retry count
+
+A per-request `maxAttempts` still multiplies load during an outage. The pool-wide budget caps concurrent retries at a share of concurrent requests (0.2 means at most 20% extra load). Both proxies share it, because an HTTP retry and a TCP reconnect cost the same capacity.
+
+### Active checks and outlier detection are separate
+
+Active probes ask "is it reachable?" on a schedule. Outlier detection reacts to real traffic failing between probes. A backend that passes active checks again is let back in early.
+
+### Reload by diff
+
+A new config becomes a list of add, remove and update operations instead of a rebuild of every pool, so a reload doesn't reset health state or latency history.
 
 ## Known limitations
 
-- HTTP health probes do not verify TLS certificates (`rejectUnauthorized: false`), so a probe proves reachability, not identity.
+- TLS certificates aren't verified (`rejectUnauthorized: false`), both for HTTP health probes and for TLS connections from the proxies to backends. A probe proves a backend is reachable, not who it is.
 - In-flight counts and sessions live in one process. Running several replicas needs `p2c` or `random`, or sticky routing in front.
-- Node.js only. `core` has no I/O so that it could be ported to a native engine, but no such port exists.
+- Node.js only. `core` does no I/O so that it could be ported to a native engine, but no such port exists.
 
-## Testing
+## Tests
 
 ```bash
 pnpm test
 ```
 
-Tests use the Node.js built-in test runner against real sockets on random ports: retries, hot reload of a running listener, draining, TCP proxying and PROXY protocol headers are all exercised end to end.
+204 tests, using Node's built-in test runner. They cover every algorithm, the config schema, the proxies, and hot reload against real traffic.
